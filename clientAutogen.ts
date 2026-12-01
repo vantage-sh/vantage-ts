@@ -201,7 +201,7 @@ export type UpdateBillingProfileResponse = ResponseBodyForPathAndMethod<`/v2/bil
  */
 export type DeleteBillingProfileResponse = ResponseBodyForPathAndMethod<`/v2/billing_profiles/${NoSlashString}`, "DELETE">;
 /**
- * Returns a list of billing rules.
+ * Returns a list of billing rules. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
 export type GetBillingRulesRequest = RequestBodyForPathAndMethod<"/v2/billing_rules", "GET">;
 /**
@@ -209,7 +209,7 @@ export type GetBillingRulesRequest = RequestBodyForPathAndMethod<"/v2/billing_ru
  */
 export type GetBillingRulesResponse = ResponseBodyForPathAndMethod<"/v2/billing_rules", "GET">;
 /**
- * Create a BillingRule.
+ * Create a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
 export type CreateBillingRuleRequest = RequestBodyForPathAndMethod<"/v2/billing_rules", "POST">;
 /**
@@ -221,7 +221,7 @@ export type CreateBillingRuleResponse = ResponseBodyForPathAndMethod<"/v2/billin
  */
 export type GetBillingRuleResponse = ResponseBodyForPathAndMethod<`/v2/billing_rules/${NoSlashString}`, "GET">;
 /**
- * Update a BillingRule.
+ * Update a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
 export type UpdateBillingRuleRequest = RequestBodyForPathAndMethod<`/v2/billing_rules/${NoSlashString}`, "PUT">;
 /**
@@ -357,6 +357,11 @@ export type DeleteBusinessMetricValuesRequest = RequestBodyForPathAndMethod<`/v2
  */
 export type DeleteBusinessMetricValuesResponse = ResponseBodyForPathAndMethod<`/v2/business_metrics/${NoSlashString}/values`, "DELETE">;
 /**
+ * Get monthly business metric values for the highest-total labels in a date range
+ */
+export type GetRankedBusinessMetricValuesRequest = RequestBodyForPathAndMethod<`/v2/business_metrics/${NoSlashString}/ranked_values`, "GET">;
+export type GetRankedBusinessMetricValuesResponse = ResponseBodyForPathAndMethod<`/v2/business_metrics/${NoSlashString}/ranked_values`, "GET">;
+/**
  * Return forecasted values of a BusinessMetric
  */
 export type GetBusinessMetricForecastedValuesRequest = RequestBodyForPathAndMethod<`/v2/business_metrics/${NoSlashString}/forecasted_values`, "GET">;
@@ -457,7 +462,7 @@ export type GetCostProvidersRequest = RequestBodyForPathAndMethod<"/v2/cost_prov
  */
 export type GetCostProvidersResponse = ResponseBodyForPathAndMethod<"/v2/cost_providers", "GET">;
 /**
- * List CostProviderAccounts available in a given Workspace. When policy-based filtering is enabled, restricted callers only see accounts with policy-visible imported cost data from the first day of the previous calendar month through today, inclusive.
+ * List CostProviderAccounts available in a given Workspace. Callers with restricted cost access only see accounts with policy-visible imported cost data from the first day of the previous calendar month through today, inclusive.
  */
 export type GetCostProviderAccountsRequest = RequestBodyForPathAndMethod<"/v2/cost_provider_accounts", "GET">;
 /**
@@ -2542,7 +2547,7 @@ class BillingRulesApi<NeverThrow extends boolean> {
     constructor(private client: BaseClient<NeverThrow>) {}
 
 /**
- * Returns a list of billing rules.
+ * Returns a list of billing rules. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
     list(body?: GetBillingRulesRequest) {
         return this.client.request(
@@ -2553,7 +2558,7 @@ class BillingRulesApi<NeverThrow extends boolean> {
     }
 
 /**
- * Create a BillingRule.
+ * Create a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
     create(body: CreateBillingRuleRequest) {
         return this.client.request(
@@ -2564,7 +2569,7 @@ class BillingRulesApi<NeverThrow extends boolean> {
     }
 
 /**
- * Return a BillingRule.
+ * Return a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
     get(billingRuleToken: string) {
         return this.client.request(
@@ -2575,7 +2580,7 @@ class BillingRulesApi<NeverThrow extends boolean> {
     }
 
 /**
- * Update a BillingRule.
+ * Update a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
     update(billingRuleToken: string, body: UpdateBillingRuleRequest) {
         return this.client.request(
@@ -2586,7 +2591,7 @@ class BillingRulesApi<NeverThrow extends boolean> {
     }
 
 /**
- * Delete a BillingRule.
+ * Delete a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
  */
     delete(billingRuleToken: string) {
         return this.client.request(
@@ -2799,6 +2804,17 @@ class BusinessMetricsApi<NeverThrow extends boolean> {
     }
 
 /**
+ * Get monthly business metric values for the highest-total labels in a date range
+ */
+    getRankedBusinessMetricValues(businessMetricToken: string, body?: GetRankedBusinessMetricValuesRequest) {
+        return this.client.request(
+            `/v2/business_metrics/${pathEncode(businessMetricToken)}/ranked_values`,
+            "GET",
+            body,
+        );
+    }
+
+/**
  * Return forecasted values of a BusinessMetric
  */
     getForecastedValues(businessMetricToken: string, body?: GetBusinessMetricForecastedValuesRequest) {
@@ -2984,7 +3000,7 @@ class CostProviderAccountsApi<NeverThrow extends boolean> {
     constructor(private client: BaseClient<NeverThrow>) {}
 
 /**
- * List CostProviderAccounts available in a given Workspace. When policy-based filtering is enabled, restricted callers only see accounts with policy-visible imported cost data from the first day of the previous calendar month through today, inclusive.
+ * List CostProviderAccounts available in a given Workspace. Callers with restricted cost access only see accounts with policy-visible imported cost data from the first day of the previous calendar month through today, inclusive.
  */
     list(body?: GetCostProviderAccountsRequest) {
         return this.client.request(

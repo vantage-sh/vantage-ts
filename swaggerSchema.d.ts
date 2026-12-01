@@ -346,13 +346,13 @@ export interface paths {
         };
         /**
          * Get all billing rules
-         * @description Returns a list of billing rules.
+         * @description Returns a list of billing rules. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
          */
         get: operations["getBillingRules"];
         put?: never;
         /**
          * Create billing rule
-         * @description Create a BillingRule.
+         * @description Create a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
          */
         post: operations["createBillingRule"];
         delete?: never;
@@ -370,18 +370,18 @@ export interface paths {
         };
         /**
          * Get billing rule by token
-         * @description Return a BillingRule.
+         * @description Return a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
          */
         get: operations["getBillingRule"];
         /**
          * Update billing rule
-         * @description Update a BillingRule.
+         * @description Update a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
          */
         put: operations["updateBillingRule"];
         post?: never;
         /**
          * Delete billing rule
-         * @description Delete a BillingRule.
+         * @description Delete a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role.
          */
         delete: operations["deleteBillingRule"];
         options?: never;
@@ -584,6 +584,23 @@ export interface paths {
          * @description Deletes Business Metric values (historical or forecasted unit metrics). BusinessMetrics whose values are stored in ClickHouse only support deleting every historical value or every forecasted value, so supplying start_date, end_date, or label returns 422.
          */
         delete: operations["deleteBusinessMetricValues"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business_metrics/{business_metric_token}/ranked_values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Get monthly business metric values for the highest-total labels in a date range */
+        get: operations["getRankedBusinessMetricValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -802,7 +819,7 @@ export interface paths {
         };
         /**
          * Get all cost provider accounts
-         * @description List CostProviderAccounts available in a given Workspace. When policy-based filtering is enabled, restricted callers only see accounts with policy-visible imported cost data from the first day of the previous calendar month through today, inclusive.
+         * @description List CostProviderAccounts available in a given Workspace. Callers with restricted cost access only see accounts with policy-visible imported cost data from the first day of the previous calendar month through today, inclusive.
          */
         get: operations["getCostProviderAccounts"];
         put?: never;
@@ -4133,7 +4150,7 @@ export interface components {
              */
             end_date?: string | null;
             /**
-             * @description Whether the BillingRule applies to all future managed accounts.
+             * @description Whether the BillingRule applies to all future managed accounts. False when the rule applies to this account's own costs.
              * @example true
              */
             apply_to_all: boolean | null;
@@ -4154,7 +4171,7 @@ export interface components {
             service?: string | null;
             /**
              * @description The category for the BillingRule (Charge).
-             * @example MSP Fee
+             * @example Support Fee
              */
             category?: string | null;
             /**
@@ -4162,6 +4179,11 @@ export interface components {
              * @example 75.0
              */
             percentage?: string | null;
+            /**
+             * @description The provider an adjustment is limited to, for example aws, azure, azure_csp, or mongo. Empty when the adjustment includes every provider.
+             * @example aws
+             */
+            provider?: string | null;
             /**
              * @description The charge type for the BillingRule.
              * @example RIFee
@@ -4187,8 +4209,38 @@ export interface components {
              * @example UPDATE costs SET costs.amount = costs.amount * 0.95
              */
             sql_query?: string | null;
+            /**
+             * @description The dataset for a custom SQL BillingRule. costs is Vantage cost data. aws is the raw AWS Cost and Usage Report.
+             * @example costs
+             */
+            schema?: string | null;
+            /**
+             * @description Whether a monthly insert rule includes credits in the costs it reads. Defaults to true. Only monthly insert rules use this setting.
+             * @example true
+             */
+            include_credits?: boolean | null;
+            /**
+             * @description Whether a monthly insert rule includes discounts in the costs it reads. Defaults to true. Only monthly insert rules use this setting.
+             * @example true
+             */
+            include_discounts?: boolean | null;
+            /**
+             * @description Whether a monthly insert rule includes refunds in the costs it reads. Defaults to true. Only monthly insert rules use this setting.
+             * @example true
+             */
+            include_refunds?: boolean | null;
+            /**
+             * @description Whether a monthly insert rule includes taxes in the costs it reads. Defaults to true. Only monthly insert rules use this setting.
+             * @example true
+             */
+            include_tax?: boolean | null;
+            /**
+             * @description Whether a monthly insert rule amortizes the costs it reads. Defaults to false. Only monthly insert rules use this setting.
+             * @example false
+             */
+            amortize?: boolean | null;
         };
-        /** @description Create a BillingRule. */
+        /** @description Create a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role. */
         createBillingRule: {
             /**
              * @description The type of the BillingRule. Note: the values are case insensitive.
@@ -4203,7 +4255,7 @@ export interface components {
             start_date?: string;
             /** @description The end date of the BillingRule. ISO 8601 formatted. */
             end_date?: string;
-            /** @description Determines if the BillingRule applies to all current and future managed accounts. */
+            /** @description Whether the BillingRule applies to all current and future managed accounts. Has no effect when the rule applies to this account's own costs. */
             apply_to_all?: boolean;
             /** @description The charge type of the BillingRule. Required for Exclusion rules. */
             charge_type?: string;
@@ -4212,6 +4264,11 @@ export interface components {
              * @description The percentage of the cost shown. Required for Adjustment rules. Example value: 75.0
              */
             percentage?: number;
+            /**
+             * @description Limits an adjustment to costs from one provider. Use the provider key, for example aws, azure, azure_csp, or mongo. Omit it to include every provider. Send an empty string when updating to remove the limit.
+             * @enum {string}
+             */
+            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway";
             /** @description The service of the BillingRule. Required for Charge and Credit rules. */
             service?: string;
             /** @description The category of the BillingRule. Required for Charge and Credit rules. */
@@ -4224,9 +4281,24 @@ export interface components {
              */
             amount?: number;
             /** @description The SQL query for the BillingRule. Required for Custom rules. Example value: UPDATE costs SET costs.amount = costs.amount * 0.95 */
-            sql_query?: string;
+            sql_query: string;
+            /**
+             * @description The dataset for a custom SQL rule. Use costs for Vantage cost data or aws for the raw AWS Cost and Usage Report. When omitted on create, the dataset is taken from the SQL. When a SQL query is updated without a dataset, the table in the query selects it. Inserts are supported for costs only.
+             * @enum {string}
+             */
+            schema?: "aws" | "costs";
+            /** @description Whether a monthly insert rule includes credits in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_credits?: boolean | null;
+            /** @description Whether a monthly insert rule includes discounts in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_discounts?: boolean | null;
+            /** @description Whether a monthly insert rule includes refunds in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_refunds?: boolean | null;
+            /** @description Whether a monthly insert rule includes taxes in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_tax?: boolean | null;
+            /** @description Whether a monthly insert rule amortizes the costs it reads. Defaults to false. Only monthly insert rules use this setting. */
+            amortize?: boolean | null;
         };
-        /** @description Update a BillingRule. */
+        /** @description Update a BillingRule. MSP rules apply to managed accounts. Rules on any other account apply to that account's own costs. Managed accounts cannot manage billing rules. Requires the Owner, Integration Owner, or Manager role. */
         updateBillingRule: {
             /** @description The title of the BillingRule. */
             title?: string;
@@ -4236,28 +4308,48 @@ export interface components {
              * Format: double
              * @description The percentage of the cost shown. Example value: 75.0
              */
-            percentage?: number;
+            percentage?: number | null;
+            /**
+             * @description Limits an adjustment to costs from one provider. Use the provider key, for example aws, azure, azure_csp, or mongo. Omit it to include every provider. Send an empty string when updating to remove the limit.
+             * @enum {string}
+             */
+            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway";
             /** @description The service of the BillingRule. */
             service?: string;
             /** @description The category of the BillingRule. */
             category?: string;
             /** @description The subcategory of the BillingRule. */
             sub_category?: string;
-            /** @description The start period of the BillingRule. */
+            /** @description The start period of the BillingRule. DEPRECATED: use start_date instead. */
             start_period?: string;
             /**
              * Format: double
              * @description The credit amount for the BillingRule. Example value: 300
              */
-            amount?: number;
+            amount?: number | null;
             /** @description The start date of the BillingRule. ISO 8601 formatted. */
             start_date?: string;
             /** @description The end date of the BillingRule. ISO 8601 formatted. */
             end_date?: string;
-            /** @description Determines if the BillingRule applies to all current and future managed accounts. */
+            /** @description Whether the BillingRule applies to all current and future managed accounts. Has no effect when the rule applies to this account's own costs. */
             apply_to_all?: boolean;
             /** @description The SQL query of the BillingRule. */
             sql_query?: string;
+            /**
+             * @description The dataset for a custom SQL rule. Use costs for Vantage cost data or aws for the raw AWS Cost and Usage Report. When omitted on create, the dataset is taken from the SQL. When a SQL query is updated without a dataset, the table in the query selects it. Inserts are supported for costs only.
+             * @enum {string}
+             */
+            schema?: "aws" | "costs";
+            /** @description Whether a monthly insert rule includes credits in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_credits?: boolean | null;
+            /** @description Whether a monthly insert rule includes discounts in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_discounts?: boolean | null;
+            /** @description Whether a monthly insert rule includes refunds in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_refunds?: boolean | null;
+            /** @description Whether a monthly insert rule includes taxes in the costs it reads. Defaults to true. Only monthly insert rules use this setting. */
+            include_tax?: boolean | null;
+            /** @description Whether a monthly insert rule amortizes the costs it reads. Defaults to false. Only monthly insert rules use this setting. */
+            amortize?: boolean | null;
         };
         /** @description BudgetAlerts model */
         BudgetAlerts: {
@@ -4748,6 +4840,19 @@ export interface components {
              * @example Cost Center A
              */
             label?: string | null;
+        };
+        /** @description RankedBusinessMetricValues model */
+        RankedBusinessMetricValues: {
+            /** @description Months with data, in chronological order (YYYY-MM-01). */
+            months: (string)[];
+            /** @description Sums across every label, in months order. */
+            monthly_totals: (string)[];
+            series: (components["schemas"]["RankedBusinessMetricSeries"])[];
+        };
+        RankedBusinessMetricSeries: {
+            label: string;
+            /** @description Monthly sums in months order. A missing value contributes zero. */
+            amounts: (string)[];
         };
         /** @description Create a new BusinessMetric. */
         createBusinessMetric: {
@@ -5382,7 +5487,7 @@ export interface components {
              * @example aws
              * @enum {string}
              */
-            provider: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "all";
+            provider: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | "all";
             /**
              * @description The service for the forecasted cost. Will be 'all' for all combined services
              * @example Amazon Elastic Compute Cloud - Compute
@@ -5811,7 +5916,7 @@ export interface components {
              * @example aws
              * @enum {string|null}
              */
-            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | null;
+            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | null;
             /**
              * @description The cost provider's billing account id that incurred the cost.
              * @example 9109237192
@@ -7108,7 +7213,7 @@ export interface components {
             enterprise_analytics?: boolean;
             /** @description Name for this Claude Enterprise account in Vantage. Required when enterprise_analytics is true. */
             account_name?: string;
-            /** @description Claude Enterprise organization UUID, used when enterprise_analytics is true. Defaults to the organization of the API key. */
+            /** @description Claude Enterprise organization UUID from Claude.ai settings, used when enterprise_analytics is true. It must be the ID of the organization the API key belongs to, and it can differ from the Claude Console organization ID. If omitted, Vantage uses the organization ID for the key. */
             organization_id?: string;
         };
         /** @description Create an OpenRouter Integration */
@@ -7909,7 +8014,7 @@ export interface components {
             workspace_token: string;
             /** @description The provider the Recommendation is for. */
             provider: string;
-            /** @description The account ID of the provider. For Azure, this is the subscription ID. */
+            /** @description The account ID of the provider. For Azure, this is the subscription ID. For Anthropic, this is the Claude Enterprise organization ID. */
             provider_account_id: string | null;
             description: string;
             /**
@@ -8987,7 +9092,7 @@ export interface components {
             overridable: boolean;
             /**
              * @description The earliest month VirtualTagConfig should be backfilled to.
-             * @example 2026-05-01
+             * @example 2026-06-01
              */
             backfill_until: string;
             /** @description Tag keys to collapse values for. */
@@ -11182,6 +11287,15 @@ export interface operations {
                     "application/json": components["schemas"]["BillingRules"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
         };
     };
     createBillingRule: {
@@ -11228,6 +11342,15 @@ export interface operations {
                     "application/json": components["schemas"]["Errors"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
         };
     };
     getBillingRule: {
@@ -11257,6 +11380,15 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["BillingRule"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
                 };
             };
             /** @description NotFound */
@@ -11314,6 +11446,15 @@ export interface operations {
                     "application/json": components["schemas"]["Errors"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
             /** @description NotFound */
             404: {
                 headers: {
@@ -11342,6 +11483,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingRule"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
                 };
             };
             /** @description NotFound */
@@ -12406,6 +12556,53 @@ export interface operations {
             };
         };
     };
+    getRankedBusinessMetricValues: {
+        parameters: {
+            query: {
+                /** @description First date to include (YYYY-MM-DD). */
+                start_date: string;
+                /** @description Last date to include (YYYY-MM-DD), within 12 calendar months of the start month. */
+                end_date: string;
+                /** @description Number of labels ranked by their sum over the period. Monthly totals include every label. */
+                top_labels: number;
+            };
+            header?: never;
+            path: {
+                business_metric_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get monthly business metric values for the highest-total labels in a date range */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankedBusinessMetricValues"];
+                };
+            };
+            /** @description BadRequest */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
     getBusinessMetricForecastedValues: {
         parameters: {
             query?: {
@@ -13117,7 +13314,7 @@ export interface operations {
                 /** @description The token of the Workspace to list CostProviderAccounts for. Required if the API token is associated with multiple Workspaces. */
                 workspace_token?: string;
                 /** @description Filter by provider type. */
-                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx";
+                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway";
                 /** @description Filter by provider account identifier. */
                 account_id?: string;
                 /** @description Filter by account name (exact match). */
@@ -13551,7 +13748,7 @@ export interface operations {
                 /** @description Last date you would like to filter forecasted costs from. ISO 8601 formatted. */
                 end_date?: string;
                 /** @description Limit the forecasted costs to a specific provider. 'all' is accepted to filter to overall forecast. */
-                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "all";
+                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | "all";
                 /** @description Limit the forecasted costs to a specific service. 'all' is accepted to filter to overall forecast. e.g. 'Amazon ElastiCache'. */
                 service?: string;
                 /** @description The page of results to return. */
@@ -15373,7 +15570,7 @@ export interface operations {
                  * @description Filter statistics to costs for a specific provider key.
                  * @example aws
                  */
-                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx";
+                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway";
             };
             header?: never;
             path: {
@@ -16353,7 +16550,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Query by provider name to list all Integrations for a specific provider. */
-                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx";
+                provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway";
                 /** @description Query by account identifier to list all Integrations that match a specific account. For Azure, this is the subscription ID. Must include provider when using this parameter. */
                 account_identifier?: string;
                 /** @description The page of results to return. */
@@ -19282,7 +19479,7 @@ export interface operations {
                 /** @description Filter by tag value (requires tag_key). Requires workspace_token. */
                 tag_value?: string;
                 /** @description Filter by one or more providers. Requires workspace_token. */
-                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog")[];
+                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic")[];
                 /** @description Filter by billing account identifiers. Requires workspace_token. */
                 billing_account_ids?: (string)[];
                 /** @description Filter by account identifiers. Requires workspace_token. */
@@ -19310,7 +19507,7 @@ export interface operations {
                 /** @description Fuzzy filter by recommendation type using a case-insensitive literal substring. Examples: aws, aws:ec2, aws:ec2:rightsizing. */
                 type?: string;
                 /** @description Filter by provider. */
-                provider?: "aws" | "gcp" | "azure" | "kubernetes" | "datadog";
+                provider?: "aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic";
             };
             header?: never;
             path?: never;
@@ -19516,7 +19713,7 @@ export interface operations {
                 /** @description Filter by tag value (requires tag_key). Requires workspace_token. */
                 tag_value?: string;
                 /** @description Filter by one or more providers. Requires workspace_token. */
-                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog")[];
+                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic")[];
                 /** @description Filter by billing account identifiers. Requires workspace_token. */
                 billing_account_ids?: (string)[];
                 /** @description Filter by account identifiers. Requires workspace_token. */
@@ -21743,7 +21940,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description An array of providers to scope Tags by. */
-                providers?: ("aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx")[];
+                providers?: ("aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway")[];
                 /** @description A search query to filter Tags by tag key. */
                 search_query?: string;
                 /** @description The direction in which you would like to sort the data by. Defaults to 'asc'. */
@@ -21881,7 +22078,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description An array of providers to scope TagValues by. */
-                providers?: ("aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx")[];
+                providers?: ("aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway")[];
                 /** @description The direction in which to sort the TagValues. Defaults to 'asc'. */
                 sort_direction?: "asc" | "desc";
                 /** @description A search query to filter TagValues by the value name. */
