@@ -60,6 +60,7 @@ export const VANTAGE_PROVIDERS = [
   "launchdarkly",
   "gitlab",
   "scaleway",
+  "applied_compute",
 ] as const;
 
 export type VantageProvider = (typeof VANTAGE_PROVIDERS)[number];
