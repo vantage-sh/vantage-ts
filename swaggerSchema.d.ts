@@ -4266,9 +4266,9 @@ export interface components {
             percentage?: number;
             /**
              * @description Limits an adjustment to costs from one provider. Use the provider key, for example aws, azure, azure_csp, or mongo. Omit it to include every provider. Send an empty string when updating to remove the limit.
-             * @enum {string}
+             * @enum {string|null}
              */
-            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | "applied_compute";
+            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | "applied_compute" | null;
             /** @description The service of the BillingRule. Required for Charge and Credit rules. */
             service?: string;
             /** @description The category of the BillingRule. Required for Charge and Credit rules. */
@@ -4281,7 +4281,7 @@ export interface components {
              */
             amount?: number;
             /** @description The SQL query for the BillingRule. Required for Custom rules. Example value: UPDATE costs SET costs.amount = costs.amount * 0.95 */
-            sql_query: string;
+            sql_query?: string;
             /**
              * @description The dataset for a custom SQL rule. Use costs for Vantage cost data or aws for the raw AWS Cost and Usage Report. When omitted on create, the dataset is taken from the SQL. When a SQL query is updated without a dataset, the table in the query selects it. Inserts are supported for costs only.
              * @enum {string}
@@ -4311,9 +4311,9 @@ export interface components {
             percentage?: number | null;
             /**
              * @description Limits an adjustment to costs from one provider. Use the provider key, for example aws, azure, azure_csp, or mongo. Omit it to include every provider. Send an empty string when updating to remove the limit.
-             * @enum {string}
+             * @enum {string|null}
              */
-            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | "applied_compute";
+            provider?: "aws" | "azure" | "gcp" | "snowflake" | "databricks" | "mongo" | "datadog" | "fastly" | "new_relic" | "opencost" | "open_ai" | "oracle" | "confluent" | "planetscale" | "coralogix" | "kubernetes" | "custom_provider" | "github" | "linode" | "grafana" | "clickhouse" | "temporal" | "twilio" | "azure_csp" | "kubernetes_agent" | "anthropic" | "anyscale" | "cursor" | "elastic" | "vercel" | "redis_cloud" | "circle_ci" | "modal" | "eleven_labs" | "baseten" | "cloudflare" | "fireworks_ai" | "cartesia" | "depot" | "xai" | "digital_ocean" | "together_ai" | "coreweave" | "devin" | "openrouter" | "deepgram" | "crusoe" | "sentry_billing" | "ramp" | "dynatrace" | "cockroachdb_cloud" | "telnyx" | "zilliz" | "heroku" | "launchdarkly" | "gitlab" | "scaleway" | "applied_compute" | "" | null;
             /** @description The service of the BillingRule. */
             service?: string;
             /** @description The category of the BillingRule. */
@@ -4926,6 +4926,7 @@ export interface components {
                 namespace?: string;
                 metric_name?: string;
                 label_dimension?: string;
+                /** @description Each dimension needs a name and a value. */
                 dimensions?: ({
                     name?: string;
                     value?: string;
@@ -5035,6 +5036,7 @@ export interface components {
                 namespace?: string;
                 metric_name?: string;
                 label_dimension?: string;
+                /** @description Each dimension needs a name and a value. */
                 dimensions?: ({
                     name?: string;
                     value?: string;
