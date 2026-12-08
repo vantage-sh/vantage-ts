@@ -6038,11 +6038,11 @@ export interface components {
             filter_numerator?: string | null;
             /** @description The VQL filter for the denominator of a division calculation. */
             filter_denominator?: string | null;
-            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Arrays sum usage without converting units. */
+            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Use :vantage:tokens as a string or singleton list for normalized token usage. Other lists sum literal units without conversion. */
             usage_unit?: string | null | (string)[];
-            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Arrays sum usage without converting units. */
+            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Use :vantage:tokens as a string or singleton list for normalized token usage. Other lists sum literal units without conversion. */
             usage_unit_numerator?: string | null | (string)[];
-            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Arrays sum usage without converting units. */
+            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Use :vantage:tokens as a string or singleton list for normalized token usage. Other lists sum literal units without conversion. */
             usage_unit_denominator?: string | null | (string)[];
         };
         /** @description Create a CustomCalculation. Customer-created calculations are always editable; is_read_only cannot be set. */
@@ -6066,7 +6066,7 @@ export interface components {
             display_as?: "ratio" | "percent" | "per-n";
             /**
              * Format: int32
-             * @description The integer unit scale of the calculation. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
+             * @description The integer unit scale of the calculation. For a ratio with one normalized token operand, the scale applies to that operand. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
              * @default 1
              */
             unit_scale?: number | null;
@@ -6092,7 +6092,7 @@ export interface components {
             display_as?: "ratio" | "percent" | "per-n";
             /**
              * Format: int32
-             * @description The integer unit scale of the calculation. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
+             * @description The integer unit scale of the calculation. For a ratio with one normalized token operand, the scale applies to that operand. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
              */
             unit_scale?: number | null;
             /** @description The complete replacement set of CostReport tokens to attach. An empty array clears all attachments; omission or null leaves them unchanged. Replacement requires access to every currently attached CostReport. */
