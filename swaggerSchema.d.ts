@@ -101,6 +101,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai_usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Query AI usage
+         * @description Return aggregated AI usage (Tokenomics) metrics and grouped rows for a saved report or ad hoc query.
+         */
+        get: operations["getAIUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai_usage/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List AI usage filter options
+         * @description Return available filter values and tag options. Defaults to the last seven days.
+         */
+        get: operations["getAIUsageFilters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai_usage_reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get all AI usage reports
+         * @description List saved AI usage reports.
+         */
+        get: operations["getAIUsageReports"];
+        put?: never;
+        /**
+         * Create AI usage report
+         * @description Create an AI usage report.
+         */
+        post: operations["createAIUsageReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai_usage_reports/{ai_usage_report_token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get AI usage report by token
+         * @description Return an AI usage report.
+         */
+        get: operations["getAIUsageReport"];
+        /**
+         * Update AI usage report
+         * @description Update an AI usage report.
+         */
+        put: operations["updateAIUsageReport"];
+        post?: never;
+        /**
+         * Delete AI usage report
+         * @description Delete an AI usage report.
+         */
+        delete: operations["deleteAIUsageReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/annotations": {
         parameters: {
             query?: never;
@@ -1386,8 +1478,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get all financial commitments
-         * @description Return all FinancialCommitments.
+         * List financial commitments
+         * @description Return financial commitments from workspaces the caller can access. AWS commitments are limited to accounts assigned to each workspace.
          */
         get: operations["getFinancialCommitments"];
         put?: never;
@@ -3635,6 +3727,316 @@ export interface components {
              */
             team_tokens?: (string)[];
         };
+        /** @description AIUsage model */
+        AIUsage: {
+            links?: components["schemas"]["Links"];
+            query: components["schemas"]["AIUsageQuery"];
+            metrics: components["schemas"]["AIUsageMetrics"];
+            chart?: components["schemas"]["AIUsageChart"];
+            rows: (components["schemas"]["AIUsageRow"])[];
+        };
+        AIUsageQuery: {
+            /** @description Grouping dimensions in order. Empty for ungrouped usage. */
+            groupings: (string)[];
+            /**
+             * Format: date
+             * @description First date in the requested timezone.
+             */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Last date, inclusive.
+             */
+            end_date: string;
+            /** @description Relative interval or custom. */
+            date_interval: string;
+            /** @description IANA timezone used for date boundaries. */
+            timezone: string;
+            /**
+             * Format: int32
+             * @description Chart bucket duration in minutes.
+             */
+            bin_minutes: number;
+            /** @description Resolved filter expression. */
+            filter: Record<string, any>;
+        };
+        AIUsageMetrics: {
+            /**
+             * Format: int32
+             * @description Number of attributed groups across all pages.
+             */
+            population: number;
+            /**
+             * Format: float
+             * @description Total spend in USD. Null when usage is unpriced or no rows match.
+             */
+            total_spend: number | null;
+            /**
+             * Format: int64
+             * @description Input and output tokens across all pages.
+             */
+            total_usage: number;
+            /**
+             * Format: float
+             * @description Average spend in USD per priced, attributed group.
+             */
+            average_spend: number | null;
+            /**
+             * Format: float
+             * @description Average USD per million priced tokens.
+             */
+            average_cost: number | null;
+            /**
+             * Format: float
+             * @description Cache hit rate as a percentage of input tokens.
+             */
+            average_cache: number | null;
+            /**
+             * Format: float
+             * @description Ratio of input tokens to output tokens.
+             */
+            average_ratio: number | null;
+        };
+        AIUsageChart: {
+            /** @description Row names for this page in the same order as the rows. */
+            series: (string)[];
+            points: (components["schemas"]["AIUsageChartPoint"])[];
+        };
+        AIUsageChartPoint: {
+            /**
+             * Format: date
+             * @description Local calendar date of the point.
+             */
+            date: string;
+            /**
+             * Format: int32
+             * @description Minutes since the start of the query.
+             */
+            minute: number;
+            /**
+             * Format: date-time
+             * @description UTC timestamp in ISO 8601 format.
+             */
+            timestamp: string;
+            /** @description Spend in USD, in series order. */
+            spend: (number | null)[];
+            /** @description Tokens consumed, in series order. */
+            usage: (number)[];
+            /** @description USD per million tokens, in series order. */
+            cost: (number | null)[];
+            /** @description Cache hit percentages, in series order. */
+            cache: (number | null)[];
+            /** @description Input to output token ratios, in series order. */
+            ratio: (number | null)[];
+        };
+        AIUsageRow: {
+            /** @description Series key for this row. Use group_values for individual dimensions. */
+            name: string;
+            /** @description Values in query.groupings order. Missing tags have an empty string value. Empty for ungrouped usage. */
+            group_values: (string)[];
+            /** @description The top model by token volume for this group. */
+            model: string;
+            /** @description Model providers observed for this group. */
+            model_providers: (string)[];
+            /** @description Serving providers observed for this group. */
+            serving_providers: (string)[];
+            /** @description Source providers observed for this group. */
+            source_providers: (string)[];
+            /**
+             * Format: float
+             * @description Total spend in USD for this group, or null when unpriced.
+             */
+            spend: number | null;
+            /**
+             * Format: int64
+             * @description Total tokens consumed by this group.
+             */
+            usage: number;
+            /**
+             * Format: float
+             * @description Average cost per 1M tokens in USD.
+             */
+            cost: number | null;
+            /**
+             * Format: float
+             * @description Cache hit rate percentage.
+             */
+            cache: number | null;
+            /**
+             * Format: float
+             * @description Input-to-output token ratio.
+             */
+            ratio: number | null;
+            /** @description Associated user when grouped by session_id. */
+            user?: string | null;
+            /**
+             * Format: int32
+             * @description Attributed pull requests when grouped by developer.
+             */
+            pull_requests?: number | null;
+            /**
+             * Format: int32
+             * @description Attributed completed issues when grouped by developer.
+             */
+            issues_completed?: number | null;
+        };
+        /** @description AIUsageFilters model */
+        AIUsageFilters: {
+            /** @description Whether AI usage telemetry exists in the selected range. */
+            has_telemetry: boolean;
+            /** @description More matches exist. Narrow the search with dimension or q. */
+            truncated: boolean;
+            /** @description Available values for each filterable dimension. */
+            filter_values: {
+                [key: string]: (string)[];
+            };
+            /** @description Available resource tag keys. */
+            tag_keys: (string)[];
+            /** @description Available values for each resource tag key. */
+            tag_options: {
+                [key: string]: (string)[];
+            };
+        };
+        /** @description AIUsageReports model */
+        AIUsageReports: {
+            links?: components["schemas"]["Links"];
+            ai_usage_reports: (components["schemas"]["AIUsageReport"])[];
+        };
+        /** @description AIUsageReport model */
+        AIUsageReport: {
+            token: string;
+            /**
+             * @description The title of the AI usage report.
+             * @example AI Spend by Developer
+             */
+            title: string;
+            /**
+             * @description The date and time, in UTC, the report was created. ISO 8601 Formatted.
+             * @example 2026-12-15T00:00:00Z
+             */
+            created_at: string;
+            /** @description Workspace token for the report. */
+            workspace_token: string;
+            /** @description Token of the user or team that created the report. */
+            created_by_token?: string | null;
+            /** @description Grouping dimensions in order. Empty for an ungrouped report. */
+            groupings: (string)[];
+            /**
+             * @description The date interval for the AI usage report.
+             * @example last_7_days
+             */
+            date_interval: string;
+            /**
+             * @description The start date for the AI usage report. Only set for custom date ranges. ISO 8601 Formatted.
+             * @example 2026-12-09
+             */
+            start_date: string | null;
+            /**
+             * @description The end date for the AI usage report. Only set for custom date ranges. ISO 8601 Formatted.
+             * @example 2026-12-15
+             */
+            end_date: string | null;
+            /**
+             * Format: int32
+             * @description The chart bucket interval in minutes.
+             * @example 15
+             */
+            bin_minutes: number;
+            /**
+             * @description The metric displayed on the Y axis.
+             * @example spend
+             */
+            y_axis: string;
+            /**
+             * @description The chart visualization type.
+             * @example bar
+             */
+            chart_kind: string;
+            /** @description The structured filter applied to the AI usage report. */
+            filter: Record<string, any>;
+        };
+        /** @description Create an AI usage report. */
+        createAIUsageReport: {
+            /** @description Workspace in which to create the report. */
+            workspace_token: string;
+            /** @description The title of the AI usage report. */
+            title: string;
+            /** @description Up to 5 distinct dimensions in order. Use identity, model, session_id, source_provider, model_provider, serving_provider or tag:<key>. Use developer or application alone. Pass [] to clear the grouping. */
+            groupings?: (string)[];
+            /** @description JSON-encoded filter. Discover values with GET /v2/ai_usage/filters. Match a value with {"=":["model_provider","anthropic"]} or a tag with {"=":["resource_tags.team","platform"]}. Match a missing tag with {"!=":["resource_tags.team",null]}. Combine rules with ^ (AND), e.g. {"^":[{"=":["model_provider","anthropic"]},{"=":["resource_tags.team","platform"]}]}. Use || (OR) to match alternatives within a dimension. Use {} to clear filters. */
+            filter?: string;
+            /**
+             * @description Defaults to today on creation. For a fixed range, provide start_date and end_date and use custom or omit date_interval.
+             * @enum {string}
+             */
+            date_interval?: "today" | "last_3_days" | "last_7_days" | "custom";
+            /**
+             * Format: date
+             * @description Custom start date (YYYY-MM-DD), up to seven days inclusive.
+             */
+            start_date?: string | null;
+            /**
+             * Format: date
+             * @description Custom end date (YYYY-MM-DD), no later than today in UTC.
+             */
+            end_date?: string | null;
+            /**
+             * Format: int32
+             * @description The chart bucket interval in minutes.
+             * @enum {integer}
+             */
+            bin_minutes?: 15 | 60 | 360 | 1440;
+            /**
+             * @description The metric displayed on the Y axis.
+             * @enum {string}
+             */
+            y_axis?: "spend" | "usage" | "cost" | "cache" | "ratio";
+            /**
+             * @description The chart visualization type.
+             * @enum {string}
+             */
+            chart_kind?: "bar" | "line";
+        };
+        /** @description Update an AI usage report. */
+        updateAIUsageReport: {
+            /** @description The title of the AI usage report. */
+            title?: string;
+            /** @description Up to 5 distinct dimensions in order. Use identity, model, session_id, source_provider, model_provider, serving_provider or tag:<key>. Use developer or application alone. Pass [] to clear the grouping. */
+            groupings?: (string)[];
+            /** @description JSON-encoded filter. Discover values with GET /v2/ai_usage/filters. Match a value with {"=":["model_provider","anthropic"]} or a tag with {"=":["resource_tags.team","platform"]}. Match a missing tag with {"!=":["resource_tags.team",null]}. Combine rules with ^ (AND), e.g. {"^":[{"=":["model_provider","anthropic"]},{"=":["resource_tags.team","platform"]}]}. Use || (OR) to match alternatives within a dimension. Use {} to clear filters. */
+            filter?: string;
+            /**
+             * @description Defaults to today on creation. For a fixed range, provide start_date and end_date and use custom or omit date_interval.
+             * @enum {string}
+             */
+            date_interval?: "today" | "last_3_days" | "last_7_days" | "custom";
+            /**
+             * Format: date
+             * @description Custom start date (YYYY-MM-DD), up to seven days inclusive.
+             */
+            start_date?: string | null;
+            /**
+             * Format: date
+             * @description Custom end date (YYYY-MM-DD), no later than today in UTC.
+             */
+            end_date?: string | null;
+            /**
+             * Format: int32
+             * @description The chart bucket interval in minutes.
+             * @enum {integer}
+             */
+            bin_minutes?: 15 | 60 | 360 | 1440;
+            /**
+             * @description The metric displayed on the Y axis.
+             * @enum {string}
+             */
+            y_axis?: "spend" | "usage" | "cost" | "cache" | "ratio";
+            /**
+             * @description The chart visualization type.
+             * @enum {string}
+             */
+            chart_kind?: "bar" | "line";
+        };
         /** @description AnomalyAlerts model */
         AnomalyAlerts: {
             links?: components["schemas"]["Links"];
@@ -3831,7 +4233,7 @@ export interface components {
              * @example console
              */
             source: string;
-            /** @description The name of the user who performed the action. */
+            /** @description The name of the user or team that performed the action. */
             user?: string | null;
             /** @description The name of the workspace associated with the audit log. */
             workspace_title?: string | null;
@@ -6038,11 +6440,11 @@ export interface components {
             filter_numerator?: string | null;
             /** @description The VQL filter for the denominator of a division calculation. */
             filter_denominator?: string | null;
-            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Arrays sum usage without converting units. */
+            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Use :vantage:tokens as a string or singleton list for normalized token usage. Other lists sum literal units without conversion. */
             usage_unit?: string | null | (string)[];
-            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Arrays sum usage without converting units. */
+            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Use :vantage:tokens as a string or singleton list for normalized token usage. Other lists sum literal units without conversion. */
             usage_unit_numerator?: string | null | (string)[];
-            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Arrays sum usage without converting units. */
+            /** @description A usage unit, a non-empty array of equivalent unit names, or null for costs. Omission also selects costs. Use :vantage:tokens as a string or singleton list for normalized token usage. Other lists sum literal units without conversion. */
             usage_unit_denominator?: string | null | (string)[];
         };
         /** @description Create a CustomCalculation. Customer-created calculations are always editable; is_read_only cannot be set. */
@@ -6066,7 +6468,7 @@ export interface components {
             display_as?: "ratio" | "percent" | "per-n";
             /**
              * Format: int32
-             * @description The integer unit scale of the calculation. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
+             * @description The integer unit scale of the calculation. For a ratio with one normalized token operand, the scale applies to that operand. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
              * @default 1
              */
             unit_scale?: number | null;
@@ -6092,7 +6494,7 @@ export interface components {
             display_as?: "ratio" | "percent" | "per-n";
             /**
              * Format: int32
-             * @description The integer unit scale of the calculation. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
+             * @description The integer unit scale of the calculation. For a ratio with one normalized token operand, the scale applies to that operand. Send null to reset to 1. Defaults to 1 on create; omit on update to leave unchanged.
              */
             unit_scale?: number | null;
             /** @description The complete replacement set of CostReport tokens to attach. An empty array clears all attachments; omission or null leaves them unchanged. Replacement requires access to every currently attached CostReport. */
@@ -7675,6 +8077,8 @@ export interface components {
              * @example 2023-08-04T00:00:00Z
              */
             created_at: string;
+            /** @description Whether cost reports include partial current-day costs. When disabled, all cost report notifications in the workspace use a two-day delay. */
+            include_current_day_costs: boolean;
             /** @description Whether or not currency conversion is enabled for the Workspace. */
             enable_currency_conversion: boolean;
             /**
@@ -8296,6 +8700,18 @@ export interface components {
              */
             frequency: "daily" | "weekly" | "monthly";
             /**
+             * Format: int32
+             * @description Send day for weekly notifications, from Sunday (0) through Saturday (6).
+             * @example 1
+             */
+            day_of_week?: number | null;
+            /**
+             * @description The selected cost cutoff. The workspace enforces a two-day delay when current-day costs are disabled.
+             * @example two_day_delay
+             * @enum {string}
+             */
+            cost_cutoff: "two_day_delay" | "current_day";
+            /**
              * @description The type of change the ReportNotification is tracking.
              * @example percentage
              * @enum {string}
@@ -8320,6 +8736,17 @@ export interface components {
             frequency: string;
             /** @description The type of change the ReportNotification is tracking. Possible values: percentage, dollars. */
             change: string;
+            /**
+             * Format: int32
+             * @description Send day for weekly notifications, from Sunday (0) through Saturday (6). Defaults to Monday (1).
+             * @enum {integer}
+             */
+            day_of_week?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+            /**
+             * @description Defaults to two_day_delay. Choose current_day to include partial costs when the workspace allows them.
+             * @enum {string}
+             */
+            cost_cutoff?: "two_day_delay" | "current_day";
         };
         /** @description Update a ReportNotification. */
         updateReportNotification: {
@@ -8337,6 +8764,17 @@ export interface components {
             frequency?: string;
             /** @description The type of change the ReportNotification is tracking. Possible values: percentage, dollars. */
             change?: string;
+            /**
+             * Format: int32
+             * @description Send day for weekly notifications, from Sunday (0) through Saturday (6).
+             * @enum {integer|null}
+             */
+            day_of_week?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | null;
+            /**
+             * @description Choose two_day_delay or include partial costs with current_day when the workspace allows them.
+             * @enum {string}
+             */
+            cost_cutoff?: "two_day_delay" | "current_day";
         };
         /** @description ReportForecasts model */
         ReportForecasts: {
@@ -9654,6 +10092,8 @@ export interface components {
         createWorkspace: {
             /** @description Name of the workspace. */
             name: string;
+            /** @description Include partial current-day costs in cost reports. */
+            include_current_day_costs?: boolean;
             /**
              * @description Enable currency conversion for the workspace.
              * @default true
@@ -9672,16 +10112,18 @@ export interface components {
         updateWorkspace: {
             /** @description Name of the workspace. */
             name?: string;
+            /** @description Include partial current-day costs in cost reports. False also enforces a two-day delay for all cost report notifications in this workspace. Pass null to use the account setting. */
+            include_current_day_costs?: boolean | null;
             /**
              * @description Enable currency conversion for the workspace.
              * @default true
              */
-            enable_currency_conversion?: boolean;
+            enable_currency_conversion?: boolean | null;
             /**
              * @description Currency code for the workspace.
              * @enum {string}
              */
-            currency?: "AED" | "AFN" | "ALL" | "AMD" | "ANG" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BGN" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BRL" | "BSD" | "BTC" | "BTN" | "BWP" | "BYN" | "BYR" | "BZD" | "CAD" | "CDF" | "CHF" | "CLF" | "CLP" | "CNY" | "COP" | "CRC" | "CUC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GGP" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HRK" | "HTG" | "HUF" | "IDR" | "ILS" | "IMP" | "INR" | "IQD" | "IRR" | "ISK" | "JEP" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LTL" | "LVL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRO" | "MUR" | "MVR" | "MWK" | "MXN" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLL" | "SOS" | "SRD" | "SSP" | "STD" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "UYU" | "UZS" | "VEF" | "VND" | "VUV" | "WST" | "XAF" | "XCD" | "XDR" | "XOF" | "XPF" | "YER" | "ZAR" | "ZMW" | "ZWL";
+            currency?: "AED" | "AFN" | "ALL" | "AMD" | "ANG" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BGN" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BRL" | "BSD" | "BTC" | "BTN" | "BWP" | "BYN" | "BYR" | "BZD" | "CAD" | "CDF" | "CHF" | "CLF" | "CLP" | "CNY" | "COP" | "CRC" | "CUC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GGP" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HRK" | "HTG" | "HUF" | "IDR" | "ILS" | "IMP" | "INR" | "IQD" | "IRR" | "ISK" | "JEP" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LTL" | "LVL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRO" | "MUR" | "MVR" | "MWK" | "MXN" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLL" | "SOS" | "SRD" | "SSP" | "STD" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "UYU" | "UZS" | "VND" | "VUV" | "WST" | "XAF" | "XCD" | "XDR" | "XOF" | "XPF" | "YER" | "ZAR" | "ZMW" | "ZWL";
             /**
              * @description The date to use for currency conversion.
              * @default daily_rate
@@ -10187,6 +10629,589 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccessPolicy"];
                 };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    getAIUsage: {
+        parameters: {
+            query?: {
+                /** @description Saved AI usage report token to load defaults from. Explicit parameters override saved settings. */
+                ai_usage_report_token?: string;
+                /** @description Workspace whose source settings to apply. Usage is account-wide. Demo workspaces show only their own sample data. */
+                workspace_token?: string;
+                /** @description Relative date interval. Incompatible with start_date and end_date. */
+                date_interval?: "today" | "last_3_days" | "last_7_days";
+                /** @description Custom start date (YYYY-MM-DD), up to seven days inclusive. Provide with end_date and omit date_interval. */
+                start_date?: string;
+                /** @description Custom end date (YYYY-MM-DD), no later than today. Provide with start_date and omit date_interval. */
+                end_date?: string;
+                /** @description IANA timezone identifier (e.g. UTC, America/New_York). */
+                timezone?: string;
+                /** @description Up to 5 distinct dimensions in order. Use identity, model, session_id, source_provider, model_provider, serving_provider or tag:<key>. Use developer or application alone. Pass groupings=model,tag:team or repeat groupings[] for each dimension. Pass groupings= to clear a saved grouping. Defaults to identity for ad hoc queries. */
+                groupings?: (string)[];
+                /** @description Chart bucket interval in minutes (15, 60, 360, or 1440). */
+                bin_minutes?: 15 | 60 | 360 | 1440;
+                /** @description Include chart series for the current page. Metrics cover all matching rows. */
+                include_chart?: boolean;
+                /** @description JSON-encoded filter. Discover values with GET /v2/ai_usage/filters. Match a value with {"=":["model_provider","anthropic"]} or a tag with {"=":["resource_tags.team","platform"]}. Match a missing tag with {"!=":["resource_tags.team",null]}. Combine rules with ^ (AND), e.g. {"^":[{"=":["model_provider","anthropic"]},{"=":["resource_tags.team","platform"]}]}. Use || (OR) to match alternatives within a dimension. Use {} to clear filters. */
+                filter?: string;
+                /** @description Column to sort rows by. */
+                sort?: "spend" | "tokens" | "spans" | "cost_per_1m" | "cache_hit_rate" | "input_output_ratio" | "name" | "model";
+                /** @description Sort direction (asc or desc). */
+                direction?: "asc" | "desc";
+                /** @description Page number, defaults to 1. */
+                page?: number;
+                /** @description Number of rows per page (max 100). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "links": {
+                     *         "self": "https://api.vantage.sh/v2/ai_usage?groupings=model_provider%2Ctag%3Apurpose",
+                     *         "first": "https://api.vantage.sh/v2/ai_usage?groupings=model_provider%2Ctag%3Apurpose&page=1",
+                     *         "next": null,
+                     *         "last": null,
+                     *         "prev": null
+                     *       },
+                     *       "query": {
+                     *         "groupings": [
+                     *           "model_provider",
+                     *           "tag:purpose"
+                     *         ],
+                     *         "start_date": "2026-11-04",
+                     *         "end_date": "2026-11-04",
+                     *         "date_interval": "today",
+                     *         "timezone": "UTC",
+                     *         "bin_minutes": 15,
+                     *         "filter": {}
+                     *       },
+                     *       "metrics": {
+                     *         "population": 2,
+                     *         "total_spend": 2,
+                     *         "total_usage": 2250,
+                     *         "average_spend": 1,
+                     *         "average_cost": 888.8888888888889,
+                     *         "average_cache": 13.333333333333334,
+                     *         "average_ratio": 2
+                     *       },
+                     *       "chart": null,
+                     *       "rows": [
+                     *         {
+                     *           "name": "[\"anthropic\",\"coding\"]",
+                     *           "group_values": [
+                     *             "anthropic",
+                     *             "coding"
+                     *           ],
+                     *           "model": "claude-sonnet-4-20250514",
+                     *           "model_providers": [
+                     *             "anthropic"
+                     *           ],
+                     *           "serving_providers": [
+                     *             "anthropic"
+                     *           ],
+                     *           "source_providers": [
+                     *             "claude_code"
+                     *           ],
+                     *           "spend": 1.5,
+                     *           "usage": 1500,
+                     *           "cost": 1000,
+                     *           "cache": 20,
+                     *           "ratio": 2,
+                     *           "user": null,
+                     *           "pull_requests": null,
+                     *           "issues_completed": null
+                     *         },
+                     *         {
+                     *           "name": "[\"openai\",\"review\"]",
+                     *           "group_values": [
+                     *             "openai",
+                     *             "review"
+                     *           ],
+                     *           "model": "gpt-4o",
+                     *           "model_providers": [
+                     *             "openai"
+                     *           ],
+                     *           "serving_providers": [
+                     *             "openai"
+                     *           ],
+                     *           "source_providers": [
+                     *             "cursor"
+                     *           ],
+                     *           "spend": 0.5,
+                     *           "usage": 750,
+                     *           "cost": 666.6666666666666,
+                     *           "cache": 0,
+                     *           "ratio": 2,
+                     *           "user": null,
+                     *           "pull_requests": null,
+                     *           "issues_completed": null
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIUsage"];
+                };
+            };
+            /** @description BadRequest */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description UnprocessableEntity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    getAIUsageFilters: {
+        parameters: {
+            query?: {
+                /** @description Workspace whose source settings to apply. Usage is account-wide. Demo workspaces show only their own sample data. */
+                workspace_token?: string;
+                /** @description Relative date interval. Incompatible with start_date and end_date. */
+                date_interval?: "today" | "last_3_days" | "last_7_days";
+                /** @description Custom start date (YYYY-MM-DD), up to seven days inclusive. Provide with end_date and omit date_interval. */
+                start_date?: string;
+                /** @description Custom end date (YYYY-MM-DD), no later than today. Provide with start_date and omit date_interval. */
+                end_date?: string;
+                /** @description IANA timezone identifier (e.g. UTC, America/New_York). */
+                timezone?: string;
+                /** @description Return one dimension. Use tag for resource tags. Defaults to all dimensions. */
+                dimension?: "source_provider" | "model_provider" | "serving_provider" | "identity" | "model" | "session_id" | "user" | "application" | "tag";
+                /** @description Case-insensitive substring to match in values or tag keys. */
+                q?: string;
+                /** @description Maximum values per dimension and tag pairs overall (default 50, maximum 100). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "has_telemetry": true,
+                     *       "truncated": false,
+                     *       "filter_values": {
+                     *         "source_provider": [
+                     *           "claude_code"
+                     *         ],
+                     *         "model_provider": [
+                     *           "anthropic"
+                     *         ],
+                     *         "serving_provider": [
+                     *           "anthropic"
+                     *         ],
+                     *         "identity": [
+                     *           "alice@example.com"
+                     *         ],
+                     *         "model": [
+                     *           "claude-sonnet-4-20250514"
+                     *         ],
+                     *         "session_id": [
+                     *           "sess_1"
+                     *         ],
+                     *         "user": [
+                     *           "alice@example.com"
+                     *         ],
+                     *         "application": []
+                     *       },
+                     *       "tag_keys": [
+                     *         "purpose"
+                     *       ],
+                     *       "tag_options": {
+                     *         "purpose": [
+                     *           "coding"
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIUsageFilters"];
+                };
+            };
+            /** @description BadRequest */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    getAIUsageReports: {
+        parameters: {
+            query?: {
+                /** @description A search query to filter AI usage reports by title. */
+                q?: string;
+                /** @description Filter by workspace token. */
+                workspace_token?: string;
+                /** @description The page of results to return. */
+                page?: number;
+                /** @description Number of reports per page, up to 1000. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "links": {
+                     *         "self": "https://api.vantage.sh/v2/ai_usage_reports",
+                     *         "first": "https://api.vantage.sh/v2/ai_usage_reports?page=1",
+                     *         "next": null,
+                     *         "last": "https://api.vantage.sh/v2/ai_usage_reports?page=1",
+                     *         "prev": null
+                     *       },
+                     *       "ai_usage_reports": [
+                     *         {
+                     *           "token": "ai_usg_rprt_979bc81ecf0e11ad",
+                     *           "title": "AI Spend by Developer",
+                     *           "created_at": "2026-12-16T18:21:02Z",
+                     *           "workspace_token": "wrkspc_09c462daca228214",
+                     *           "created_by_token": "usr_ae48b08845a704e5",
+                     *           "groupings": [
+                     *             "developer"
+                     *           ],
+                     *           "date_interval": "last_7_days",
+                     *           "start_date": null,
+                     *           "end_date": null,
+                     *           "bin_minutes": 15,
+                     *           "y_axis": "spend",
+                     *           "chart_kind": "bar",
+                     *           "filter": {}
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIUsageReports"];
+                };
+            };
+            /** @description BadRequest */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    createAIUsageReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["createAIUsageReport"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "token": "ai_usg_rprt_10b819ce66158876",
+                     *       "title": "Model Usage",
+                     *       "created_at": "2026-12-16T18:21:01Z",
+                     *       "workspace_token": "wrkspc_5ef3a37f60aa929f",
+                     *       "created_by_token": "team_bcc8dd260626929c",
+                     *       "groupings": [
+                     *         "model",
+                     *         "tag:team"
+                     *       ],
+                     *       "date_interval": "last_3_days",
+                     *       "start_date": null,
+                     *       "end_date": null,
+                     *       "bin_minutes": 60,
+                     *       "y_axis": "usage",
+                     *       "chart_kind": "line",
+                     *       "filter": {
+                     *         "=": [
+                     *           "model_provider",
+                     *           "anthropic"
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIUsageReport"];
+                };
+            };
+            /** @description BadRequest */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description UnprocessableEntity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    getAIUsageReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ai_usage_report_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "token": "ai_usg_rprt_4f00c1510349de32",
+                     *       "title": "AI Spend by Developer",
+                     *       "created_at": "2026-12-16T18:21:01Z",
+                     *       "workspace_token": "wrkspc_fafd1556c994b8bd",
+                     *       "created_by_token": "usr_0124bbea4116a9bd",
+                     *       "groupings": [
+                     *         "developer"
+                     *       ],
+                     *       "date_interval": "last_7_days",
+                     *       "start_date": null,
+                     *       "end_date": null,
+                     *       "bin_minutes": 15,
+                     *       "y_axis": "spend",
+                     *       "chart_kind": "bar",
+                     *       "filter": {}
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIUsageReport"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    updateAIUsageReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ai_usage_report_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["updateAIUsageReport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "token": "ai_usg_rprt_fe81630aa7e722b6",
+                     *       "title": "AI Spend by Developer",
+                     *       "created_at": "2026-12-16T18:21:00Z",
+                     *       "workspace_token": "wrkspc_773f92b69db32c7f",
+                     *       "created_by_token": "usr_385935da32ed429d",
+                     *       "groupings": [
+                     *         "model",
+                     *         "tag:cost,center+team",
+                     *         "tag:env",
+                     *         "identity",
+                     *         "session_id"
+                     *       ],
+                     *       "date_interval": "last_7_days",
+                     *       "start_date": null,
+                     *       "end_date": null,
+                     *       "bin_minutes": 15,
+                     *       "y_axis": "spend",
+                     *       "chart_kind": "bar",
+                     *       "filter": {}
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIUsageReport"];
+                };
+            };
+            /** @description BadRequest */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+            /** @description UnprocessableEntity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
+        };
+    };
+    deleteAIUsageReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ai_usage_report_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Forbidden */
             403: {
@@ -19481,7 +20506,7 @@ export interface operations {
                 /** @description Filter by tag value (requires tag_key). Requires workspace_token. */
                 tag_value?: string;
                 /** @description Filter by one or more providers. Requires workspace_token. */
-                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic")[];
+                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic" | "cursor")[];
                 /** @description Filter by billing account identifiers. Requires workspace_token. */
                 billing_account_ids?: (string)[];
                 /** @description Filter by account identifiers. Requires workspace_token. */
@@ -19509,7 +20534,7 @@ export interface operations {
                 /** @description Fuzzy filter by recommendation type using a case-insensitive literal substring. Examples: aws, aws:ec2, aws:ec2:rightsizing. */
                 type?: string;
                 /** @description Filter by provider. */
-                provider?: "aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic";
+                provider?: "aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic" | "cursor";
             };
             header?: never;
             path?: never;
@@ -19715,7 +20740,7 @@ export interface operations {
                 /** @description Filter by tag value (requires tag_key). Requires workspace_token. */
                 tag_value?: string;
                 /** @description Filter by one or more providers. Requires workspace_token. */
-                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic")[];
+                provider_ids?: ("aws" | "gcp" | "azure" | "kubernetes" | "datadog" | "anthropic" | "cursor")[];
                 /** @description Filter by billing account identifiers. Requires workspace_token. */
                 billing_account_ids?: (string)[];
                 /** @description Filter by account identifiers. Requires workspace_token. */
@@ -20393,6 +21418,8 @@ export interface operations {
                      *             "usr_27edb13f3beac3cb"
                      *           ],
                      *           "frequency": "weekly",
+                     *           "cost_cutoff": "two_day_delay",
+                     *           "day_of_week": 1,
                      *           "change": "percentage"
                      *         }
                      *       ]
@@ -20430,6 +21457,7 @@ export interface operations {
                      *         "usr_45e7d17e9f402226"
                      *       ],
                      *       "frequency": "daily",
+                     *       "cost_cutoff": "two_day_delay",
                      *       "change": "percentage"
                      *     }
                      */
@@ -20481,6 +21509,8 @@ export interface operations {
                      *         "usr_56d53f802edba3e6"
                      *       ],
                      *       "frequency": "weekly",
+                     *       "cost_cutoff": "two_day_delay",
+                     *       "day_of_week": 1,
                      *       "change": "percentage"
                      *     }
                      */
@@ -20527,6 +21557,8 @@ export interface operations {
                      *         "usr_35ed19fadcfed8c9"
                      *       ],
                      *       "frequency": "weekly",
+                     *       "cost_cutoff": "two_day_delay",
+                     *       "day_of_week": 1,
                      *       "change": "dollars"
                      *     }
                      */
@@ -24315,6 +25347,7 @@ export interface operations {
                      *           "token": "wrkspc_5d9752a116e4d28e",
                      *           "name": "Gulgowski, Ruecker and Rolfson b7f1c249",
                      *           "created_at": "2024-10-01T01:00:56Z",
+                     *           "include_current_day_costs": false,
                      *           "enable_currency_conversion": false,
                      *           "currency": "USD",
                      *           "exchange_rate_date": "daily_rate"
@@ -24323,6 +25356,7 @@ export interface operations {
                      *           "token": "wrkspc_9a319290712d817d",
                      *           "name": "Stokes Inc 2d705dab",
                      *           "created_at": "2024-10-01T01:00:56Z",
+                     *           "include_current_day_costs": false,
                      *           "enable_currency_conversion": false,
                      *           "currency": "USD",
                      *           "exchange_rate_date": "daily_rate"
@@ -24358,6 +25392,7 @@ export interface operations {
                      *       "token": "wrkspc_c820c203e53de3e1",
                      *       "name": "Ellingson Mineral Corporation",
                      *       "created_at": "2024-10-01T01:00:55Z",
+                     *       "include_current_day_costs": false,
                      *       "enable_currency_conversion": true,
                      *       "currency": "JPY",
                      *       "exchange_rate_date": "end_of_billing_period_rate"
@@ -24398,6 +25433,7 @@ export interface operations {
                      *       "token": "wrkspc_ba4878d880507623",
                      *       "name": "Emard, Lebsack and Schmidt 551b5e11",
                      *       "created_at": "2024-10-01T01:00:55Z",
+                     *       "include_current_day_costs": false,
                      *       "enable_currency_conversion": false,
                      *       "currency": "USD",
                      *       "exchange_rate_date": "daily_rate"
@@ -24442,6 +25478,7 @@ export interface operations {
                      *       "token": "wrkspc_a44f83d3e85be91d",
                      *       "name": "My Workspace (Edited)",
                      *       "created_at": "2024-10-01T01:00:56Z",
+                     *       "include_current_day_costs": false,
                      *       "enable_currency_conversion": true,
                      *       "currency": "EUR",
                      *       "exchange_rate_date": "daily_rate"
