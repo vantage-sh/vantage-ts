@@ -77,7 +77,7 @@ export type UpdateAccessPolicyResponse = ResponseBodyForPathAndMethod<`/v2/acces
  */
 export type DeleteAccessPolicyResponse = ResponseBodyForPathAndMethod<`/v2/access_policies/${NoSlashString}`, "DELETE">;
 /**
- * Return aggregated AI usage (Tokenomics) metrics and grouped rows for a saved report or ad hoc query.
+ * Return one AI usage row per time bucket and grouping combination with activity. Pagination applies to individual rows.
  */
 export type GetAIUsageRequest = RequestBodyForPathAndMethod<"/v2/ai_usage", "GET">;
 /**
@@ -2377,7 +2377,7 @@ class AiUsageApi<NeverThrow extends boolean> {
     constructor(private client: BaseClient<NeverThrow>) {}
 
 /**
- * Return aggregated AI usage (Tokenomics) metrics and grouped rows for a saved report or ad hoc query.
+ * Return one AI usage row per time bucket and grouping combination with activity. Pagination applies to individual rows.
  */
     list(body?: GetAIUsageRequest) {
         return this.client.request(
