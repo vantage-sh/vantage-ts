@@ -110,7 +110,7 @@ export interface paths {
         };
         /**
          * Query AI usage
-         * @description Return aggregated AI usage (Tokenomics) metrics and grouped rows for a saved report or ad hoc query.
+         * @description Return one AI usage row per time bucket and grouping combination with activity. Pagination applies to individual rows.
          */
         get: operations["getAIUsage"];
         put?: never;
@@ -3730,155 +3730,79 @@ export interface components {
         /** @description AIUsage model */
         AIUsage: {
             links?: components["schemas"]["Links"];
-            query: components["schemas"]["AIUsageQuery"];
-            metrics: components["schemas"]["AIUsageMetrics"];
-            chart?: components["schemas"]["AIUsageChart"];
-            rows: (components["schemas"]["AIUsageRow"])[];
+            ai_usage: (components["schemas"]["AIUsageRow"])[];
         };
-        AIUsageQuery: {
-            /** @description Grouping dimensions in order. Empty for ungrouped usage. */
-            groupings: (string)[];
+        AIUsageRow: {
             /**
-             * Format: date
-             * @description First date in the requested timezone.
+             * Format: date-time
+             * @description Start of the time bucket in UTC.
              */
-            start_date: string;
-            /**
-             * Format: date
-             * @description Last date, inclusive.
-             */
-            end_date: string;
-            /** @description Relative interval or custom. */
-            date_interval: string;
-            /** @description IANA timezone used for date boundaries. */
-            timezone: string;
-            /**
-             * Format: int32
-             * @description Chart bucket duration in minutes.
-             */
-            bin_minutes: number;
-            /** @description Resolved filter expression. */
-            filter: Record<string, any>;
-        };
-        AIUsageMetrics: {
-            /**
-             * Format: int32
-             * @description Number of attributed groups across all pages.
-             */
-            population: number;
-            /**
-             * Format: float
-             * @description Total spend in USD. Null when usage is unpriced or no rows match.
-             */
-            total_spend: number | null;
+            timestamp: string;
+            /** @description Value of source_provider when grouped by this dimension. */
+            source_provider?: string | null;
+            /** @description Value of model_provider when grouped by this dimension. */
+            model_provider?: string | null;
+            /** @description Value of serving_provider when grouped by this dimension. */
+            serving_provider?: string | null;
+            /** @description Value of identity when grouped by this dimension. */
+            identity?: string | null;
+            /** @description Value of model when grouped by this dimension. */
+            model?: string | null;
+            /** @description Value of session_id when grouped by this dimension. */
+            session_id?: string | null;
+            /** @description Value of developer when grouped by this dimension. */
+            developer?: string | null;
+            /** @description Value of application when grouped by this dimension. */
+            application?: string | null;
+            /** @description Values of the requested tag keys. A missing tag has an empty string value. */
+            tags?: {
+                [key: string]: string;
+            } | null;
             /**
              * Format: int64
-             * @description Input and output tokens across all pages.
+             * @description Number of spans.
              */
-            total_usage: number;
+            spans: number;
+            /**
+             * Format: int64
+             * @description Input tokens, including cache reads and writes.
+             */
+            input_tokens: number;
+            /**
+             * Format: int64
+             * @description Output tokens.
+             */
+            output_tokens: number;
+            /**
+             * Format: int64
+             * @description Input tokens read from cache.
+             */
+            cached_tokens: number;
+            /**
+             * Format: int64
+             * @description Sum of input and output tokens.
+             */
+            tokens: number;
             /**
              * Format: float
-             * @description Average spend in USD per priced, attributed group.
+             * @description Spend in USD, or null if any usage is unpriced.
              */
-            average_spend: number | null;
+            spend: number | null;
             /**
              * Format: float
-             * @description Average USD per million priced tokens.
+             * @description Average cost per million priced tokens in USD.
              */
-            average_cost: number | null;
+            cost_per_1m: number | null;
             /**
              * Format: float
-             * @description Cache hit rate as a percentage of input tokens.
+             * @description Percentage of input tokens read from cache.
              */
-            average_cache: number | null;
+            cache_hit_rate: number | null;
             /**
              * Format: float
              * @description Ratio of input tokens to output tokens.
              */
-            average_ratio: number | null;
-        };
-        AIUsageChart: {
-            /** @description Row names for this page in the same order as the rows. */
-            series: (string)[];
-            points: (components["schemas"]["AIUsageChartPoint"])[];
-        };
-        AIUsageChartPoint: {
-            /**
-             * Format: date
-             * @description Local calendar date of the point.
-             */
-            date: string;
-            /**
-             * Format: int32
-             * @description Minutes since the start of the query.
-             */
-            minute: number;
-            /**
-             * Format: date-time
-             * @description UTC timestamp in ISO 8601 format.
-             */
-            timestamp: string;
-            /** @description Spend in USD, in series order. */
-            spend: (number | null)[];
-            /** @description Tokens consumed, in series order. */
-            usage: (number)[];
-            /** @description USD per million tokens, in series order. */
-            cost: (number | null)[];
-            /** @description Cache hit percentages, in series order. */
-            cache: (number | null)[];
-            /** @description Input to output token ratios, in series order. */
-            ratio: (number | null)[];
-        };
-        AIUsageRow: {
-            /** @description Series key for this row. Use group_values for individual dimensions. */
-            name: string;
-            /** @description Values in query.groupings order. Missing tags have an empty string value. Empty for ungrouped usage. */
-            group_values: (string)[];
-            /** @description The top model by token volume for this group. */
-            model: string;
-            /** @description Model providers observed for this group. */
-            model_providers: (string)[];
-            /** @description Serving providers observed for this group. */
-            serving_providers: (string)[];
-            /** @description Source providers observed for this group. */
-            source_providers: (string)[];
-            /**
-             * Format: float
-             * @description Total spend in USD for this group, or null when unpriced.
-             */
-            spend: number | null;
-            /**
-             * Format: int64
-             * @description Total tokens consumed by this group.
-             */
-            usage: number;
-            /**
-             * Format: float
-             * @description Average cost per 1M tokens in USD.
-             */
-            cost: number | null;
-            /**
-             * Format: float
-             * @description Cache hit rate percentage.
-             */
-            cache: number | null;
-            /**
-             * Format: float
-             * @description Input-to-output token ratio.
-             */
-            ratio: number | null;
-            /** @description Associated user when grouped by session_id. */
-            user?: string | null;
-            /**
-             * Format: int32
-             * @description Attributed pull requests when grouped by developer.
-             */
-            pull_requests?: number | null;
-            /**
-             * Format: int32
-             * @description Attributed completed issues when grouped by developer.
-             */
-            issues_completed?: number | null;
+            input_output_ratio: number | null;
         };
         /** @description AIUsageFilters model */
         AIUsageFilters: {
@@ -10667,14 +10591,12 @@ export interface operations {
                 timezone?: string;
                 /** @description Up to 5 distinct dimensions in order. Use identity, model, session_id, source_provider, model_provider, serving_provider or tag:<key>. Use developer or application alone. Pass groupings=model,tag:team or repeat groupings[] for each dimension. Pass groupings= to clear a saved grouping. Defaults to identity for ad hoc queries. */
                 groupings?: (string)[];
-                /** @description Chart bucket interval in minutes (15, 60, 360, or 1440). */
+                /** @description Bucket interval in minutes (15, 60, 360, or 1440). Defaults to the saved interval or 15. */
                 bin_minutes?: 15 | 60 | 360 | 1440;
-                /** @description Include chart series for the current page. Metrics cover all matching rows. */
-                include_chart?: boolean;
                 /** @description JSON-encoded filter. Discover values with GET /v2/ai_usage/filters. Match a value with {"=":["model_provider","anthropic"]} or a tag with {"=":["resource_tags.team","platform"]}. Match a missing tag with {"!=":["resource_tags.team",null]}. Combine rules with ^ (AND), e.g. {"^":[{"=":["model_provider","anthropic"]},{"=":["resource_tags.team","platform"]}]}. Use || (OR) to match alternatives within a dimension. Use {} to clear filters. */
                 filter?: string;
-                /** @description Column to sort rows by. */
-                sort?: "spend" | "tokens" | "spans" | "cost_per_1m" | "cache_hit_rate" | "input_output_ratio" | "name" | "model";
+                /** @description Sort by a metric, timestamp, or name (the grouped values). Defaults to spend. */
+                sort?: "spend" | "tokens" | "spans" | "cost_per_1m" | "cache_hit_rate" | "input_output_ratio" | "name" | "timestamp" | "input_tokens" | "output_tokens" | "cached_tokens";
                 /** @description Sort direction (asc or desc). */
                 direction?: "asc" | "desc";
                 /** @description Page number, defaults to 1. */
@@ -10702,78 +10624,38 @@ export interface operations {
                      *         "last": null,
                      *         "prev": null
                      *       },
-                     *       "query": {
-                     *         "groupings": [
-                     *           "model_provider",
-                     *           "tag:purpose"
-                     *         ],
-                     *         "start_date": "2026-11-04",
-                     *         "end_date": "2026-11-04",
-                     *         "date_interval": "today",
-                     *         "timezone": "UTC",
-                     *         "bin_minutes": 15,
-                     *         "filter": {}
-                     *       },
-                     *       "metrics": {
-                     *         "population": 2,
-                     *         "total_spend": 2,
-                     *         "total_usage": 2250,
-                     *         "average_spend": 1,
-                     *         "average_cost": 888.8888888888889,
-                     *         "average_cache": 13.333333333333334,
-                     *         "average_ratio": 2
-                     *       },
-                     *       "chart": null,
-                     *       "rows": [
+                     *       "ai_usage": [
                      *         {
-                     *           "name": "[\"anthropic\",\"coding\"]",
-                     *           "group_values": [
-                     *             "anthropic",
-                     *             "coding"
-                     *           ],
-                     *           "model": "claude-sonnet-4-20250514",
-                     *           "model_providers": [
-                     *             "anthropic"
-                     *           ],
-                     *           "serving_providers": [
-                     *             "anthropic"
-                     *           ],
-                     *           "source_providers": [
-                     *             "claude_code"
-                     *           ],
+                     *           "timestamp": "2026-11-04T01:00:00Z",
+                     *           "model_provider": "anthropic",
+                     *           "tags": {
+                     *             "purpose": "coding"
+                     *           },
+                     *           "spans": 1,
+                     *           "input_tokens": 1000,
+                     *           "output_tokens": 500,
+                     *           "cached_tokens": 200,
+                     *           "tokens": 1500,
                      *           "spend": 1.5,
-                     *           "usage": 1500,
-                     *           "cost": 1000,
-                     *           "cache": 20,
-                     *           "ratio": 2,
-                     *           "user": null,
-                     *           "pull_requests": null,
-                     *           "issues_completed": null
+                     *           "cost_per_1m": 1000,
+                     *           "cache_hit_rate": 20,
+                     *           "input_output_ratio": 2
                      *         },
                      *         {
-                     *           "name": "[\"openai\",\"review\"]",
-                     *           "group_values": [
-                     *             "openai",
-                     *             "review"
-                     *           ],
-                     *           "model": "gpt-4o",
-                     *           "model_providers": [
-                     *             "openai"
-                     *           ],
-                     *           "serving_providers": [
-                     *             "openai"
-                     *           ],
-                     *           "source_providers": [
-                     *             "cursor"
-                     *           ],
+                     *           "timestamp": "2026-11-04T02:00:00Z",
+                     *           "model_provider": "openai",
+                     *           "tags": {
+                     *             "purpose": "review"
+                     *           },
+                     *           "spans": 1,
+                     *           "input_tokens": 500,
+                     *           "output_tokens": 250,
+                     *           "cached_tokens": 0,
+                     *           "tokens": 750,
                      *           "spend": 0.5,
-                     *           "usage": 750,
-                     *           "cost": 666.6666666666666,
-                     *           "cache": 0,
-                     *           "ratio": 2,
-                     *           "user": null,
-                     *           "pull_requests": null,
-                     *           "issues_completed": null
+                     *           "cost_per_1m": 666.6666666666666,
+                     *           "cache_hit_rate": 0,
+                     *           "input_output_ratio": 2
                      *         }
                      *       ]
                      *     }
