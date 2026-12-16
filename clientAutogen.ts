@@ -77,6 +77,54 @@ export type UpdateAccessPolicyResponse = ResponseBodyForPathAndMethod<`/v2/acces
  */
 export type DeleteAccessPolicyResponse = ResponseBodyForPathAndMethod<`/v2/access_policies/${NoSlashString}`, "DELETE">;
 /**
+ * Return aggregated AI usage (Tokenomics) metrics and grouped rows for a saved report or ad hoc query.
+ */
+export type GetAIUsageRequest = RequestBodyForPathAndMethod<"/v2/ai_usage", "GET">;
+/**
+ * Response type for Query AI usage
+ */
+export type GetAIUsageResponse = ResponseBodyForPathAndMethod<"/v2/ai_usage", "GET">;
+/**
+ * Return available filter values and tag options. Defaults to the last seven days.
+ */
+export type GetAIUsageFiltersRequest = RequestBodyForPathAndMethod<"/v2/ai_usage/filters", "GET">;
+/**
+ * Response type for List AI usage filter options
+ */
+export type GetAIUsageFiltersResponse = ResponseBodyForPathAndMethod<"/v2/ai_usage/filters", "GET">;
+/**
+ * List saved AI usage reports.
+ */
+export type GetAIUsageReportsRequest = RequestBodyForPathAndMethod<"/v2/ai_usage_reports", "GET">;
+/**
+ * Response type for Get all AI usage reports
+ */
+export type GetAIUsageReportsResponse = ResponseBodyForPathAndMethod<"/v2/ai_usage_reports", "GET">;
+/**
+ * Create an AI usage report.
+ */
+export type CreateAIUsageReportRequest = RequestBodyForPathAndMethod<"/v2/ai_usage_reports", "POST">;
+/**
+ * Response type for Create AI usage report
+ */
+export type CreateAIUsageReportResponse = ResponseBodyForPathAndMethod<"/v2/ai_usage_reports", "POST">;
+/**
+ * Response type for Get AI usage report by token
+ */
+export type GetAIUsageReportResponse = ResponseBodyForPathAndMethod<`/v2/ai_usage_reports/${NoSlashString}`, "GET">;
+/**
+ * Update an AI usage report.
+ */
+export type UpdateAIUsageReportRequest = RequestBodyForPathAndMethod<`/v2/ai_usage_reports/${NoSlashString}`, "PUT">;
+/**
+ * Response type for Update AI usage report
+ */
+export type UpdateAIUsageReportResponse = ResponseBodyForPathAndMethod<`/v2/ai_usage_reports/${NoSlashString}`, "PUT">;
+/**
+ * Response type for Delete AI usage report
+ */
+export type DeleteAIUsageReportResponse = ResponseBodyForPathAndMethod<`/v2/ai_usage_reports/${NoSlashString}`, "DELETE">;
+/**
  * Return all Annotations.
  */
 export type GetAnnotationsRequest = RequestBodyForPathAndMethod<"/v2/annotations", "GET">;
@@ -742,11 +790,11 @@ export type GetFinancialCommitmentReportCostsRequest = RequestBodyForPathAndMeth
  */
 export type GetFinancialCommitmentReportCostsResponse = ResponseBodyForPathAndMethod<`/v2/financial_commitment_reports/${NoSlashString}/costs`, "GET">;
 /**
- * Return all FinancialCommitments.
+ * Return financial commitments from workspaces the caller can access. AWS commitments are limited to accounts assigned to each workspace.
  */
 export type GetFinancialCommitmentsRequest = RequestBodyForPathAndMethod<"/v2/financial_commitments", "GET">;
 /**
- * Response type for Get all financial commitments
+ * Response type for List financial commitments
  */
 export type GetFinancialCommitmentsResponse = ResponseBodyForPathAndMethod<"/v2/financial_commitments", "GET">;
 /**
@@ -1759,6 +1807,8 @@ export class APIV2Client<NeverThrow extends boolean = false> extends BaseClient<
 
     private _accessGrants?: AccessGrantsApi<NeverThrow>;
     private _accessPolicies?: AccessPoliciesApi<NeverThrow>;
+    private _aiUsage?: AiUsageApi<NeverThrow>;
+    private _aiUsageReports?: AiUsageReportsApi<NeverThrow>;
     private _annotations?: AnnotationsApi<NeverThrow>;
     private _anomalyAlerts?: AnomalyAlertsApi<NeverThrow>;
     private _anomalyNotifications?: AnomalyNotificationsApi<NeverThrow>;
@@ -1825,6 +1875,20 @@ export class APIV2Client<NeverThrow extends boolean = false> extends BaseClient<
             this._accessPolicies = new AccessPoliciesApi(this);
         }
         return this._accessPolicies;
+    }
+
+    get aiUsage(): AiUsageApi<NeverThrow> {
+        if (!this._aiUsage) {
+            this._aiUsage = new AiUsageApi(this);
+        }
+        return this._aiUsage;
+    }
+
+    get aiUsageReports(): AiUsageReportsApi<NeverThrow> {
+        if (!this._aiUsageReports) {
+            this._aiUsageReports = new AiUsageReportsApi(this);
+        }
+        return this._aiUsageReports;
     }
 
     get annotations(): AnnotationsApi<NeverThrow> {
@@ -2302,6 +2366,93 @@ class AccessPoliciesApi<NeverThrow extends boolean> {
     delete(accessPolicyToken: string) {
         return this.client.request(
             `/v2/access_policies/${pathEncode(accessPolicyToken)}`,
+            "DELETE",
+            {},
+        );
+    }
+
+}
+
+class AiUsageApi<NeverThrow extends boolean> {
+    constructor(private client: BaseClient<NeverThrow>) {}
+
+/**
+ * Return aggregated AI usage (Tokenomics) metrics and grouped rows for a saved report or ad hoc query.
+ */
+    list(body?: GetAIUsageRequest) {
+        return this.client.request(
+            `/v2/ai_usage`,
+            "GET",
+            body,
+        );
+    }
+
+/**
+ * Return available filter values and tag options. Defaults to the last seven days.
+ */
+    getAIUsageFilters(body?: GetAIUsageFiltersRequest) {
+        return this.client.request(
+            `/v2/ai_usage/filters`,
+            "GET",
+            body,
+        );
+    }
+
+}
+
+class AiUsageReportsApi<NeverThrow extends boolean> {
+    constructor(private client: BaseClient<NeverThrow>) {}
+
+/**
+ * List saved AI usage reports.
+ */
+    list(body?: GetAIUsageReportsRequest) {
+        return this.client.request(
+            `/v2/ai_usage_reports`,
+            "GET",
+            body,
+        );
+    }
+
+/**
+ * Create an AI usage report.
+ */
+    create(body: CreateAIUsageReportRequest) {
+        return this.client.request(
+            `/v2/ai_usage_reports`,
+            "POST",
+            body,
+        );
+    }
+
+/**
+ * Return an AI usage report.
+ */
+    get(aiUsageReportToken: string) {
+        return this.client.request(
+            `/v2/ai_usage_reports/${pathEncode(aiUsageReportToken)}`,
+            "GET",
+            {},
+        );
+    }
+
+/**
+ * Update an AI usage report.
+ */
+    update(aiUsageReportToken: string, body: UpdateAIUsageReportRequest) {
+        return this.client.request(
+            `/v2/ai_usage_reports/${pathEncode(aiUsageReportToken)}`,
+            "PUT",
+            body,
+        );
+    }
+
+/**
+ * Delete an AI usage report.
+ */
+    delete(aiUsageReportToken: string) {
+        return this.client.request(
+            `/v2/ai_usage_reports/${pathEncode(aiUsageReportToken)}`,
             "DELETE",
             {},
         );
@@ -3522,7 +3673,7 @@ class FinancialCommitmentsApi<NeverThrow extends boolean> {
     constructor(private client: BaseClient<NeverThrow>) {}
 
 /**
- * Return all FinancialCommitments.
+ * Return financial commitments from workspaces the caller can access. AWS commitments are limited to accounts assigned to each workspace.
  */
     list(body?: GetFinancialCommitmentsRequest) {
         return this.client.request(
