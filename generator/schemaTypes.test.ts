@@ -44,6 +44,7 @@ const fixture = () => {
           count: { type: "integer", format: "int64" },
           active: { type: "boolean" },
           fraction: { type: "number", format: "float" },
+          day_of_week: { type: "integer", format: "int32", enum: [0, 1, 2, 3, 4, 5, 6], nullable: true },
           nullable: { type: "string", nullable: true },
           nonNullable: { type: "string", nullable: false },
           fallback: { type: "string", default: "server default", nullable: true },
@@ -115,6 +116,7 @@ const fixture = () => {
           deprecated: true,
           parameters: [
             { name: "page", in: "query", required: true, schema: { type: "integer", default: 1 } },
+            { name: "bin_minutes", in: "query", schema: { type: "integer", enum: [15, 60, 360, 1440] } },
             { name: "groupings", in: "query", schema: group(labelPattern), style: "form", explode: false },
           ],
           responses: {
@@ -219,6 +221,7 @@ type RequiredFields = Assert<Equal<Pick<S["Fields"], "name" | "count" | "active"
 type FallbackOptional = Assert<Optional<S["Fields"], "fallback">>;
 type FallbackNullable = Assert<Equal<S["Fields"]["fallback"], string | null | undefined>>;
 type Nullable = Assert<Equal<S["Fields"]["nullable"], string | null | undefined>>;
+type DayOfWeek = Assert<Equal<S["Fields"]["day_of_week"], 0 | 1 | 2 | 3 | 4 | 5 | 6 | null | undefined>>;
 type NonNullableField = Assert<Equal<S["Fields"]["nonNullable"], string | undefined>>;
 type LegacyNull = Assert<Equal<S["Fields"]["legacyNull"], string | null | undefined>>;
 type RefNull = Assert<Equal<S["Fields"]["nullRef"], S["Target"] | null>>;
@@ -244,6 +247,7 @@ type Labels = Assert<Equal<S["Labels"][number], "region" | "provider" | \`label:
 type PathRef = Assert<Equal<paths["/things/{id}"]["get"], operations["getThing"]>>;
 type InheritedPath = Assert<Equal<operations["getThing"]["parameters"]["path"], {id: string}>>;
 type Override = Assert<Equal<operations["getThing"]["parameters"]["query"]["page"], number>>;
+type BinMinutes = Assert<Equal<operations["getThing"]["parameters"]["query"]["bin_minutes"], 15 | 60 | 360 | 1440 | undefined>>;
 type GroupQuery = Assert<Equal<operations["getThing"]["parameters"]["query"]["groupings"], S["Labels"] | undefined>>;
 type OptionalQuery = Assert<Optional<operations["optional"]["parameters"], "query">>;
 type RequiredQuery = Assert<Equal<Optional<operations["getThing"]["parameters"], "query">, false>>;
@@ -409,7 +413,11 @@ describe("unsupported constructs", () => {
     ["unknownKeyword", { type: "string", unknownKeyword: true }],
     ["type", { type: ["string", "null"] }],
     ["type", { type: "surprise" }],
-    ["enum", { type: "integer", enum: [1, 2] }],
+    ["enum", { type: "integer", enum: [] }],
+    ["enum", { type: "integer", enum: [1, "2"] }],
+    ["enum", { type: "integer", enum: [1.5] }],
+    ["enum", { type: "integer", enum: [Number.MAX_SAFE_INTEGER + 1] }],
+    ["enum", { type: "string", enum: [1, 2] }],
     ["items", { type: "array" }],
   ])("rejects %s with a schema pointer", (feature, schema) => {
     const error = unsupported(spec({ Foo: { type: "object", properties: { bar: schema } } }));

@@ -75,6 +75,13 @@ const own = (value: ObjectValue, key: string) => Object.prototype.hasOwnProperty
 const stringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
+function hasSupportedEnum(schema: ObjectValue): boolean {
+  const values = schema.enum;
+  if (!Array.isArray(values) || !values.length) return false;
+  if (schema.type === "integer") return values.every(Number.isSafeInteger);
+  return (schema.type === undefined || schema.type === "string") && stringArray(values);
+}
+
 /** Only these exact enum/pattern pairs carry the branded grouping semantics of the old transform hook. */
 function grouping(schema: ObjectValue): { values: string[]; prefix: string } | undefined {
   const variants = schema.oneOf;
@@ -99,7 +106,7 @@ function grouping(schema: ObjectValue): { values: string[]; prefix: string } | u
 }
 
 function oneOfBranchAllowsNull(schema: ObjectValue): boolean {
-  // The supported enums contain only strings, so their enum constraint excludes null.
+  // The supported enum values exclude null.
   return schema.nullable === true && !own(schema, "enum");
 }
 
@@ -232,13 +239,9 @@ class Validator {
       this.issue("schema without a supported type", path, schema);
     if (
       own(schema, "enum") &&
-      (!stringArray(schema.enum) ||
-        !schema.enum.length ||
-        (schema.type !== undefined && schema.type !== "string") ||
-        own(schema, "properties") ||
-        own(schema, "additionalProperties"))
+      (!hasSupportedEnum(schema) || own(schema, "properties") || own(schema, "additionalProperties"))
     )
-      this.issue("enum (only nonempty string enums are supported)", path, schema);
+      this.issue("enum (expected a nonempty string enum or an integer enum of safe integers)", path, schema);
     if (
       !own(schema, "$ref") &&
       !own(schema, "type") &&
@@ -523,12 +526,12 @@ class Validator {
   }
 }
 
-const quote = (value: string): string =>
+const literal = (value: string | number): string =>
   JSON.stringify(value)
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 const key = (name: string): string =>
-  /^[A-Za-z_$][\w$]*$/.test(name) || /^(0|[1-9][0-9]*)$/.test(name) ? name : quote(name);
+  /^[A-Za-z_$][\w$]*$/.test(name) || /^(0|[1-9][0-9]*)$/.test(name) ? name : literal(name);
 const indent = (depth: number): string => "    ".repeat(depth);
 
 function jsdoc(value: ObjectValue, depth: number): string {
@@ -575,20 +578,20 @@ function schemaType(schema: ObjectValue, depth: number, property = false): strin
   if (schema.$ref) {
     const name = schema.$ref.slice("#/components/schemas/".length).replace(/~1/g, "/").replace(/~0/g, "~");
     // Reference siblings are ignored in OpenAPI 3.0, as they were by openapi-typescript.
-    type = `components["schemas"][${quote(name)}]`;
+    type = `components["schemas"][${literal(name)}]`;
   } else {
     if (schema.oneOf)
       type = schema.oneOf
         .map((variant: ObjectValue) => schemaType({ ...variant, nullable: oneOfBranchAllowsNull(variant) }, depth))
         .join(" | ");
-    else if (schema.enum) type = [...new Set<string>(schema.enum.map(quote))].join(" | ");
+    else if (schema.enum) type = [...new Set<string>(schema.enum.map(literal))].join(" | ");
     else if (schema.type === "string") type = "string";
     else if (schema.type === "integer" || schema.type === "number") type = "number";
     else if (schema.type === "boolean") type = "boolean";
     else if (schema.type === "array") {
       const group = grouping(schema.items);
       const item = group
-        ? [...group.values.map(quote), `\`${group.prefix}:\${NonEmptyString}\``].join(" | ")
+        ? [...group.values.map(literal), `\`${group.prefix}:\${NonEmptyString}\``].join(" | ")
         : schemaType(schema.items, depth);
       type = `(${item})[]`;
     } else {
@@ -719,7 +722,7 @@ export function generateSchemaTypes(spec: unknown): string {
             operations.push(field(operation.operationId, operationType(operation, item.parameters ?? [], 1), 1));
           return field(
             method,
-            operation ? `operations[${quote(operation.operationId)}]` : "never",
+            operation ? `operations[${literal(operation.operationId)}]` : "never",
             depth + 1,
             !operation,
             operation ?? {}
