@@ -4481,7 +4481,7 @@ export interface components {
              */
             apply_to_all: boolean | null;
             /**
-             * @description The token of the Creator of the BillingRule.
+             * @description The creator's token, or an empty string if the creator is unavailable.
              * @example usr_1234
              */
             created_by_token: string;
@@ -6839,10 +6839,14 @@ export interface components {
             attributes: Record<string, any>;
         };
         DataExportManifest: {
+            /** @description Temporary download links. Each request returns new links that work until `valid_until`. */
             files: (string)[];
             /** @example 2025-03-20T12:00:00Z */
             completed_at: string | null;
-            /** @example 2025-03-20T12:00:00Z */
+            /**
+             * @description When the links in `files` stop working. Request the data export again for new links.
+             * @example 2025-03-20T12:00:00Z
+             */
             valid_until: string | null;
         };
         /** @description EnrichmentSources model */
@@ -14798,6 +14802,15 @@ export interface operations {
                     "application/json": components["schemas"]["Errors"];
                 };
             };
+            /** @description UnprocessableEntity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Errors"];
+                };
+            };
         };
     };
     getCosts: {
@@ -15046,15 +15059,6 @@ export interface operations {
                     "application/json": components["schemas"]["Errors"];
                 };
             };
-            /** @description NotFound */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Errors"];
-                };
-            };
         };
     };
     createCustomCalculation: {
@@ -15109,15 +15113,6 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Errors"];
-                };
-            };
-            /** @description NotFound */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
